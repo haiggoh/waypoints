@@ -114,11 +114,13 @@ python3 $CLAUDE_PLUGIN_ROOT/scripts/waypoints.py triage <id> --tier do-now|heavy
                  [--gate-reason "…"] [--waiting-on "<id> @ <milestone>"]... | --clear
                  # --waiting-on is REPEATABLE; releases only when ALL targets land
 python3 $CLAUDE_PLUGIN_ROOT/scripts/waypoints.py resolve                 # release waiting items whose target landed
-python3 $CLAUDE_PLUGIN_ROOT/scripts/waypoints.py add "Title" [--point "key pt" ...] [--detail "…"] [--surface-on YYYY-MM-DD] [--id slug] [--repo NAME ...]
+python3 $CLAUDE_PLUGIN_ROOT/scripts/waypoints.py add "Title" [--point "key pt" ...] [--detail "…"] [--surface-on YYYY-MM-DD] [--id slug] [--repo NAME ...] [--print-id]
 #   --id picks the id up front (kebab-case; refused if any open OR archived item has it).
+#   --print-id prints ONLY the minted id, for capture: id=$(python3 $CLAUDE_PLUGIN_ROOT/scripts/waypoints.py add … --print-id).
 #   Linking several new items: create them ALL first, take each id from its `added [id]`
-#   line (or pre-choose with --id), THEN write --waiting-on / cross-references. A link
-#   written before the item exists guesses a slug and dangles when the guess is wrong.
+#   line (or --print-id), NEVER type a guessed slug — a link written before the item exists
+#   dangles when the guess is wrong (done/edit warn on `waypoint <slug>` refs that match
+#   nothing). add also warns (without blocking) when the title overlaps an open item's.
 python3 $CLAUDE_PLUGIN_ROOT/scripts/waypoints.py edit <id> [--title "…"] [--add-point "…" ...] [--clear-summary] [--detail "…"] [--surface-on YYYY-MM-DD] [--clear-surface-on] [--repo NAME ...] [--clear-repo]
 #   --add-point APPENDS a bullet, keeping the existing ones — this is what you want when recording new information.
 #   --point APPENDS a bullet, keeping the existing ones (--add-point is an alias). Only
@@ -132,6 +134,9 @@ python3 $CLAUDE_PLUGIN_ROOT/scripts/waypoints.py search "kw" [--all] [--repo NAM
                                          # caused a real duplicate). --all includes archived, which
                                          # is what answers "was this EVER tracked?". --repo scopes
                                          # the search to one repo's items.
+                                         # Search, READ the result, THEN add — never chain
+                                         # search and add in one command; a search chained
+                                         # before a write is not a check.
 python3 $CLAUDE_PLUGIN_ROOT/scripts/waypoints.py done <id> --evidence "…commit <sha>, tests N/N"  # REQUIRED: what was achieved + a
 #                                         concrete reference. An off-hand comment is REFUSED.
 python3 $CLAUDE_PLUGIN_ROOT/scripts/waypoints.py done <id> --no-evidence "superseded by <id>"     # closes without work evidence

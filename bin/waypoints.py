@@ -726,6 +726,9 @@ def main(argv=None):
     pa.add_argument("--repo", action="append", default=None, metavar="NAME",
                     help="repo this item belongs to: the bare directory name of its checkout "
                          "(repeatable). Malformed values are REFUSED, not repaired")
+    pa.add_argument("--print-id", action="store_true",
+                    help="print ONLY the minted id on stdout, for capture: "
+                         "id=$(waypoints.py add … --print-id)")
 
     pe = sub.add_parser("edit", help="update an existing item in place (id + created stay fixed)")
     pe.add_argument("id")
@@ -1089,6 +1092,43 @@ def _dispatch(args, store, items):
         print(text)
         return 0
 
+    # ---- obs 0187 / 0202: add-time guards ------------------------------------------
+    _STOPWORDS = {"the", "a", "an", "and", "or", "of", "to", "in", "on", "for", "with", "is",
+                  "are", "was", "be", "by", "at", "it", "its", "this", "that", "as", "from",
+                  "not", "no", "how", "what"}
+
+    def _title_tokens(title):
+        return {w for w in re.findall(r"[a-z0-9]+", (title or "").lower()) if w not in _STOPWORDS}
+
+    def _warn_similar_open(open_items, title, exclude_id):
+        # obs 0202: warn — never block — when the new title overlaps an open item's tokens
+        new = _title_tokens(title)
+        if not new:
+            return
+        hits = []
+        for it in open_items:
+            if it.get("done") or it.get("id") == exclude_id:
+                continue
+            other = _title_tokens(it.get("title", ""))
+            if other and len(new & other) / len(new | other) >= 0.5:
+                hits.append(it.get("id"))
+        if hits:
+            print(f"⚠️ similar open item(s): {', '.join(hits)} — this add still succeeded; "
+                  "to extend an existing one instead: waypoints.py edit <id> --point …",
+                  file=sys.stderr)
+
+    def _warn_dangling_waypoint_refs(text, all_items):
+        # obs 0187: an id minted by `add` must be read back from it, never typed — a
+        # `waypoint <slug>` reference matching no live or archived item is a dangling guess
+        if not text:
+            return
+        known = {i.get("id") for i in all_items} | \
+                {i.get("id") for i in c.load_archive().get("items") or []}
+        for m in re.finditer(r"waypoints?\s+([a-z0-9]+(?:-[a-z0-9]+)*)", text):
+            if m.group(1) not in known:
+                print(f"⚠️ waypoint {m.group(1)!r} matches no live or archived item — capture ids "
+                      "from `add --print-id`, never type them", file=sys.stderr)
+
     if args.cmd == "add":
         if args.id is not None:
             if not c.is_valid_id(args.id):
@@ -1111,7 +1151,11 @@ def _dispatch(args, store, items):
             print(f"refused: {e}", file=sys.stderr)
             return 2
         c.save_store(store)
-        print(f"added [{it['id']}] {it['title']}")
+        _warn_similar_open(items, args.title, exclude_id=it["id"])
+        if args.print_id:
+            print(it["id"])
+        else:
+            print(f"added [{it['id']}] {it['title']}")
         return 0
 
     if args.cmd == "edit":
@@ -1128,6 +1172,9 @@ def _dispatch(args, store, items):
                 print(f"    - {point}")
 
         kwargs = {}
+        for _t in (args.point or []) + (args.add_point or []) + \
+                ([args.title] if args.title else []) + ([args.detail] if args.detail else []):
+            _warn_dangling_waypoint_refs(_t, items)
         if args.title is not None:
             kwargs["title"] = args.title
         if args.clear_summary:
@@ -1344,8 +1391,9 @@ def _dispatch(args, store, items):
                 print(f"that evidence does not point at anything checkable: {args.evidence!r}")
                 print("  It reads as an off-hand comment. Name something a reader could open:")
                 print("    a commit sha, file:line, a version/tag, a test count, a command, a URL.")
-                print(f'  Or close it as unevidenced:  --no-evidence "<why it closes anyway>"')
+                print('  Or close it as unevidenced:  --no-evidence "<why it closes anyway>"')
                 return 2
+            _warn_dangling_waypoint_refs(args.evidence or args.no_evidence or "", items)
             note = (f"CLOSED: {args.evidence}" if args.evidence is not None
                     else f"CLOSED WITHOUT EVIDENCE OF WORK: {args.no_evidence}")
             c.edit_item(items, args.id, summary=list(it.get("summary") or []) + [note])

@@ -1958,3 +1958,51 @@ def test_search_malformed_age_fails_loudly(tmp_path):
     r = _run([CLI, "search", "kw", "--age", "soon"], store, "2026-07-20")
     assert r.returncode != 0
     assert "--age" in (r.stdout + r.stderr)
+
+
+# ---- obs 0187 / 0202: add-time guards -------------------------------------------------
+
+def test_add_print_id_prints_only_the_minted_id(tmp_path):
+    store = tmp_path / "s.json"
+    r = _run([CLI, "add", "Capture the minted id", "--print-id"], store, "2026-12-10")
+    assert r.returncode == 0, r.stderr
+    wid = r.stdout.strip()
+    assert wid and " " not in wid and wid.replace("-", "").isalnum(), r.stdout
+    r2 = _run([CLI, "show", wid], store, "2026-12-10")
+    assert "Capture the minted id" in r2.stdout
+
+
+def test_add_warns_but_does_not_block_on_near_duplicate_title(tmp_path):
+    store = tmp_path / "s.json"
+    _run([CLI, "add", "Audit the scanner exit codes"], store, "2026-12-10")
+    r = _run([CLI, "add", "Audit the scanner exit codes carefully"], store, "2026-12-10")
+    assert r.returncode == 0                       # warn only — add is never blocked
+    assert "similar" in r.stderr.lower(), r.stderr
+    r2 = _run([CLI, "list", "--open"], store, "2026-12-10")
+    assert "Audit the scanner exit codes" in r2.stdout and "carefully" in r2.stdout
+
+
+def test_add_no_duplicate_warning_for_dissimilar_title(tmp_path):
+    store = tmp_path / "s.json"
+    _run([CLI, "add", "Audit the scanner exit codes"], store, "2026-12-10")
+    r = _run([CLI, "add", "Rotate the ElevenLabs credential"], store, "2026-12-10")
+    assert r.returncode == 0, r.stderr
+    assert "similar" not in r.stderr.lower(), r.stderr
+
+
+def test_done_evidence_warns_on_dangling_waypoint_reference(tmp_path):
+    store = tmp_path / "s.json"
+    wid = _run([CLI, "add", "Close me with evidence", "--print-id"], store, "2026-12-10").stdout.strip()
+    r = _run([CLI, "done", wid, "--evidence",
+              "commit deadbeef; details on waypoint no-such-slug-xyz"], store, "2026-12-10")
+    assert r.returncode == 0, r.stderr             # warn, not refuse
+    assert "no-such-slug-xyz" in r.stderr, r.stderr
+
+
+def test_edit_point_warns_on_dangling_waypoint_reference(tmp_path):
+    store = tmp_path / "s.json"
+    wid = _run([CLI, "add", "Edit me", "--print-id"], store, "2026-12-10").stdout.strip()
+    r = _run([CLI, "edit", wid, "--point",
+              "follow-up lives on waypoint ghost-id-123"], store, "2026-12-10")
+    assert r.returncode == 0, r.stderr
+    assert "ghost-id-123" in r.stderr, r.stderr

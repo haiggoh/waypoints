@@ -1,5 +1,14 @@
 # Changelog
 
+## [0.21.0] — 2026-12-10 — obs 0187 + 0202: add --print-id, dangling-ref warnings, near-duplicate warn
+
+### Added — add-time guards against dangling ids and duplicate items
+
+- obs 0187: `add --print-id` prints only the minted id for capture (`id=$(waypoints.py add … --print-id)`); `done --evidence/--no-evidence` and `edit --point/--title/--detail` now warn on stderr when the text names `waypoint <slug>` matching no live or archived item (warn, never refuse — the write still lands).
+- obs 0202: `add` compares the new title against OPEN items (Jaccard ≥ 0.5 over non-stopword tokens) and warns with the candidate ids — it never blocks the add. SKILL.md: search, READ, then add — never chained in one command.
+- Tests: 5 new in `tests/test_hook_and_cli.py` (print-id capture, near-duplicate warns-but-adds, dissimilar stays quiet, done/edit dangling warnings). Five mutants RED-checked (no-warn, no-dangling-warn, no-print-id, threshold-never, warn-always). Suite: pytest 504/504 (baseline 499 + 5 new).
+- Known pre-existing debt, untouched: SKILL.md body is 2811 words, over the 1500 SKILL-BUDGET (was already 2780 before this change).
+
 ## [0.20.5] — 2026-12-10 — Desktop pane opens when the desktop attaches after launch
 
 ### Fixed
