@@ -1,5 +1,17 @@
 # Changelog
 
+## [0.20.5] — 2026-12-10 — Desktop pane opens when the desktop attaches after launch
+
+### Fixed
+
+- In a Claude desktop Code-tab session the desktop can join the session's client roster
+  only AFTER `session.start` (session bd1fe6e7: `$.session.surfaces()` was empty at the
+  first `/waypoints-pane`), so the seat-aware launch never auto-opened the pane there. The
+  mod now also listens to `session.attach` for `surface: 'desktop'` and gives a late
+  desktop the same launch default; a pane that is already open is left to the engine,
+  which re-seats it. Terminal and mobile attaches open nothing. The desktop's own
+  cold-start spinner is the app's, not the plugin's.
+
 ## [0.20.4] — 2026-11-26 — CHANGELOG: remove duplicate stub entries for 0.20.1 and 0.20.0
 
 ### Fixed

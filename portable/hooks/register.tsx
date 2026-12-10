@@ -306,6 +306,16 @@ export const register: Register = on => {
     return next(e)
   })
 
+  // A desktop that joins the roster after session.start (it was empty at launch) gets the
+  // same launch default; an already-open pane is left alone (the engine re-seats it).
+  on('session.attach', { surface: 'desktop' }, async ($, e, next) => {
+    const isOpen = (await $.ui.panes()).some(p => p.id === PANE)
+    if (!isOpen && (await read($, snapshot)) !== null) {
+      await openPane($, undefined, true)
+    }
+    return next(e)
+  })
+
   on('command.run', { command: 'waypoints-pane' }, async ($, e) => {
     const arg = (e.args ?? '').trim()
     // 0.18.0: positions are gone — any argument is refused and NOTHING is saved.

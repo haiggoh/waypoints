@@ -101,6 +101,7 @@ const engine = (on: On, o: Opts = {}) => {
     return { value: undefined }
   })
   on('session.start', (_, e) => ({ cwd: e.cwd }))
+  on('session.attach', (_, e) => ({ clientId: e.clientId }))
   mock.clock(on)
 
   return rec
@@ -241,6 +242,31 @@ test('terminal surface keeps the pane opt-in: no auto-open at launch, opens on d
   expect(rec.opens.some(o => o.id === 'waypoints')).toBe(false) // no auto-open in the TUI
   await pane($ as never) // /waypoints-pane opens it on demand
   expect(rec.panes.some(p => p.id === 'waypoints')).toBe(true)
+})
+
+// A desktop that joins the roster AFTER session.start (bd1fe6e7: surfaces() empty at the
+// first /waypoints-pane) gets the same launch default as one present at start.
+test('opens the pane when a desktop surface attaches after session.start', async ($, on) => {
+  const rec = engine(on)
+  await $.session.start({ cwd: '/', surface: 'terminal', isInteractive: true })
+  expect(rec.opens.some(o => o.id === 'waypoints')).toBe(false)
+  await $.session.attach({ surface: 'desktop', clientId: 'desktop:default' })
+  expect(rec.panes.some(p => p.id === 'waypoints')).toBe(true)
+})
+
+test('a desktop attach leaves an already-open pane alone', async ($, on) => {
+  const rec = engine(on)
+  await $.session.start({ cwd: '/', surface: 'desktop', isInteractive: true })
+  const opens = rec.opens.filter(o => o.id === 'waypoints').length
+  await $.session.attach({ surface: 'desktop', clientId: 'desktop:default' })
+  expect(rec.opens.filter(o => o.id === 'waypoints').length).toBe(opens)
+})
+
+test('a non-desktop attach opens nothing', async ($, on) => {
+  const rec = engine(on)
+  await $.session.start({ cwd: '/', surface: 'terminal', isInteractive: true })
+  await $.session.attach({ surface: 'mobile', clientId: 'mobile:default' })
+  expect(rec.opens.some(o => o.id === 'waypoints')).toBe(false)
 })
 
 test('/waypoints-pane with no argument toggles the panel', async ($, on) => {
