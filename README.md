@@ -321,7 +321,7 @@ the tier and the target **together**, or the prose is lost in between.
 
 ```
 waypoints.py triage launcher-phase-3 --tier waiting \
-    --waiting-on "joyia-mcp-scope-migration @ resolved"
+    --waiting-on "gateway-mcp-scope-migration @ resolved"
 
 # --waiting-on is REPEATABLE; the item then releases only when ALL of them land
 waypoints.py triage claude-mem-pilot --tier waiting \
