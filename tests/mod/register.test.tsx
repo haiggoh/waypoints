@@ -14,6 +14,7 @@ type Opts = {
   pinned?: number
   actionable?: number
   listFails?: boolean
+  openFails?: boolean
 }
 
 const item = (id: string, tier: string, extra: Record<string, unknown> = {}) => ({
@@ -83,6 +84,7 @@ const engine = (on: On, o: Opts = {}) => {
   })
   on('command.register', (_, e) => ({ value: { command: e.name } }))
   on('ui.open', (_, e) => {
+    if (o.openFails) throw new Error('ui not ready')
     rec.opens.push({ ...e })
     const isPlaced = o.isPlaced ?? true
     if (!rec.panes.some(p => p.id === e.id)) {
@@ -260,6 +262,21 @@ test('a desktop attach leaves an already-open pane alone', async ($, on) => {
   const opens = rec.opens.filter(o => o.id === 'waypoints').length
   await $.session.attach({ surface: 'desktop', clientId: 'desktop:default' })
   expect(rec.opens.filter(o => o.id === 'waypoints').length).toBe(opens)
+})
+
+// deferred minors (Task 7 QC): an attach before any snapshot opens nothing (an unawaited read()
+// would see a truthy Promise and open), and a failing open never skips next(e)
+test('a desktop attach before session.start opens nothing', async ($, on) => {
+  const rec = engine(on)
+  await $.session.attach({ surface: 'desktop', clientId: 'desktop:default' })
+  expect(rec.opens.some(o => o.id === 'waypoints')).toBe(false)
+})
+
+test('a failing pane open still passes the attach on', async ($, on) => {
+  engine(on, { openFails: true })
+  await $.session.start({ cwd: '/', surface: 'terminal', isInteractive: true })
+  const r = await $.session.attach({ surface: 'desktop', clientId: 'desktop:default' })
+  expect(r).toEqual({ clientId: 'desktop:default' })
 })
 
 test('a non-desktop attach opens nothing', async ($, on) => {
