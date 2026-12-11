@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.21.1] — 2026-12-11 — Desktop attach edge cases pinned by tests
+
+- **Tests only, no behaviour change:** two edge cases of the 0.20.5 `session.attach` hook
+  are now covered. A desktop that attaches before `session.start` (no snapshot yet) opens
+  no pane. A failing pane open still lets the attach go through, because the engine
+  contains the error. These close the deferred minors from that hook's QC review.
+
 ## [0.21.0] — 2026-12-10 — obs 0187 + 0202: add --print-id, dangling-ref warnings, near-duplicate warn
 
 ### Added — add-time guards against dangling ids and duplicate items

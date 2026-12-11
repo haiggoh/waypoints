@@ -148,7 +148,7 @@
     }
   ],
   "files": {
-    ".claude-plugin/plugin.json": "6d76a717f18ed15ddff14c776e4a1b7c753ddce092880e98af236b251c8f8d9b",
+    ".claude-plugin/plugin.json": "55826eb8c4adbae4986b662575491d1fdc00b9eaa6ac3cab65c62b52c8796925",
     "__init__.py": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
     "commands/waypoints-gated.md": "e4263c13311c26fb54a8085fd4481f7ceb1199703d74c12b121813513e01ba19",
     "commands/waypoints-pane.md": "36f1073032926c0b4bce4ba0b951b575a8f01cb7e8013c93863a57d5e427ad93",
@@ -162,7 +162,7 @@
     "waypoints_menu.py": "5a3e97ebfdc61f73cb09b73beb1d6b47c264050fa45ef4a2faa8b6f8bd8481b9"
   },
   "schema": "haiggoh-portable-build/1",
-  "source_commit": "ade82f612d521048987c2c846a815c4759b0cc15",
+  "source_commit": "ee9f2e9d6a1e39636f170f105e3d4460b9e5cd42",
   "source_repo": "haiggoh/waypoints",
   "transform_version": "1"
 }
