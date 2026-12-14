@@ -1,0 +1,153 @@
+#!/bin/sh
+# waypoints-door — generic door wrapper for the plugin's Python entries (lib/door kit;
+# README "Requirements and floor" lists the doors). The real entries stay where they are
+# (hooks/waypoints.py, bin/waypoints.py); this wrapper puts the floor check in front of
+# them: /bin/sh + bash 3.2 safe, and never executes python3 without the Command Line Tools
+# (/usr/bin/python3 is then only Apple's installer shim, which must never be run).
+#
+# Usage:  waypoints-door [--hook] <entry> [args...]
+#   --hook    non-interactive caller (hooks.json): missing Python -> ONE reason once per
+#             session on stdout, exit 0, so the session never breaks; never downloads.
+#   default   interactive CLI: on a TTY it offers the root-free uv fetch ONCE per session;
+#             otherwise ONE reason on stderr, exit 1.
+#   <entry>   the real Python entry, relative to the repo root or absolute.
+#   args      forwarded UNPARSED to the entry (shim contract): the entry owns the parser,
+#             so its --help prints its own usage and a bad flag exits 2 from it.
+# shellcheck shell=sh
+set -u
+
+usage() {
+  cat <<'EOF'
+Usage: waypoints-door [--hook] <entry> [args...]
+
+Door wrapper for waypoints' Python entry points (lib/door kit).
+  --hook        non-interactive: missing Python -> one reason once per session, exit 0
+  <entry>       the real Python entry, relative to the repo root or absolute
+  [args...]     forwarded unparsed to the entry
+EOF
+}
+
+# ROOT resolution, floor-safe: chase symlinks with readlink when it is on PATH, else with a
+# pure-builtin parse of `ls -l` (ls lives in /bin, so it is floor-available; readlink may
+# not be — joyia-keyswitch 0.5.2 measured the crash when the chase silently skipped).
+# Hop-capped against symlink cycles.
+SELF=$0
+_hops=0
+while [ -L "$SELF" ] && [ "$_hops" -lt 10 ]; do
+  _hops=$((_hops+1))
+  case $SELF in */*) _dir=${SELF%/*} ;; *) _dir=. ;; esac
+  if command -v readlink >/dev/null 2>&1; then
+    LINK=$(readlink "$SELF")
+  else
+    _lsout=$(ls -l "$SELF" 2>/dev/null) || break
+    case $_lsout in
+      *" -> "*) LINK=${_lsout##* -> } ;;
+      *) break ;;
+    esac
+  fi
+  case $LINK in
+    /*) SELF=$LINK ;;
+    *)  SELF=$_dir/$LINK ;;   # bare or relative target: join the LINK's directory, never drop it
+  esac
+done
+case $SELF in
+  */*) SELF_DIR=${SELF%/*} ;;
+  *)   SELF_DIR=. ;;
+esac
+ROOT=$(cd "$SELF_DIR/.." && pwd)
+# The kit must exist once ROOT is right; if it still does not, print ONE reason naming the
+# install route and exit 1 — never the raw source crash (the floor classifier reads it as
+# CRASH). Guarded on BOTH kit files so a partial vendor can never source a half-kit.
+if [ ! -f "$ROOT/lib/door/door.sh" ] || [ ! -f "$ROOT/lib/door/door-uv.sh" ]; then
+  # the message matches floor-sandbox's REASON regex (`needs <token>:`) so a broken install
+  # classifies REASON, never CRASH
+  printf 'waypoints: needs door-kit: %s/lib/door is missing or incomplete (install or symlink broken); reinstall the waypoints plugin (get-haiggoh apply) or run it from the repo checkout\n' "$ROOT" >&2
+  exit 1
+fi
+# shellcheck disable=SC1091  # sourced at runtime from the resolved repo root
+. "$ROOT/lib/door/door.sh"
+# shellcheck disable=SC1091  # door_need_uv + DOOR_UV_VERSION for the private-uv route
+. "$ROOT/lib/door/door-uv.sh"
+
+# shellcheck disable=SC2034  # read by the sourced door.sh, not by this file
+DOOR_PROG=waypoints
+# shellcheck disable=SC2034
+DOOR_INTERACTIVE="waypoints (run once on a terminal to fetch a private Python, no admin rights)"
+
+MODE=cli
+case ${1:-} in
+  --hook) MODE=hook; shift ;;
+  -h|--help) usage; exit 0 ;;
+  --*) usage >&2; exit 2 ;;
+esac
+ENTRY=${1:-}
+if [ -z "$ENTRY" ]; then usage >&2; exit 2; fi
+shift
+case $ENTRY in /*) ;; *) ENTRY=$ROOT/$ENTRY ;; esac
+if [ ! -f "$ENTRY" ]; then
+  printf 'waypoints: entry not found: %s\n' "$ENTRY" >&2
+  exit 2
+fi
+
+out=$(door_need_python 3.9 2>&1); rc=$?
+py=
+case $rc in
+  0) py=$out ;;
+  2) printf '%s\n' "$out" >&2; exit 2 ;;  # DOOR_PYTHON set-but-invalid: fail loudly
+  *) reason=$out ;;
+esac
+
+# A private uv-fetched Python from an earlier interactive run is reused without asking
+# again (uv python find never downloads); PATH and CLT Python still win.
+if [ -z "$py" ]; then
+  _wp_uv=${DOOR_HOME:-$HOME/.local/share/door-kit}/uv-$DOOR_UV_VERSION/uv
+  if [ -x "$_wp_uv" ] && _wp_py=$("$_wp_uv" python find 3.9 2>/dev/null); then
+    py=$_wp_py
+  fi
+fi
+
+if [ -z "$py" ] && [ "$MODE" = cli ] && door_is_tty; then
+  MARK="${TMPDIR:-/tmp}/door-once-${DOOR_SESSION:-$PPID}/uv-offer"
+  if [ ! -e "$MARK" ]; then
+    printf '%s\n' 'waypoints: needs Python >= 3.9. Fetch a private Python via uv (~20 MB, no admin rights)? [y/N]' >&2
+    read -r ans || ans=
+    mkdir -p "$(dirname "$MARK")" 2>/dev/null
+    : > "$MARK" 2>/dev/null
+    case $ans in
+      [yY]|[yY][eE][sS])
+        # Only stdout is captured: fd 2 stays the terminal, so door_need_uv's door_is_tty
+        # check still sees a real tty inside $(...) — and on failure its ONE reason goes
+        # straight to the user's stderr.
+        if uv=$(DOOR_ALLOW_INSTALL=1 door_need_uv); then
+          "$uv" python install 3.9 >/dev/null 2>&1 || true
+          # stdout only: a stderr warning from uv must not pollute the python path
+          if py_out=$("$uv" python find 3.9 2>/dev/null); then
+            py=$py_out
+          else
+            # exit here: falling through would stack a second, generic reason on stderr
+            printf '%s\n' "waypoints: uv is installed but 'uv python find 3.9' found no Python 3.9 — run 'uv python install 3.9' once on a terminal" >&2
+            exit 1
+          fi
+        fi ;;
+    esac
+  fi
+fi
+
+if [ -z "$py" ]; then
+  if [ "$MODE" = hook ]; then
+    # exit 0 keeps the session safe; the reason goes to STDOUT (a hook's stdout with exit 0
+    # is displayed), once per session — so the floor probe classifies WORKS, not SILENT
+    MARKKEY="python-$(printf '%s' "$ENTRY" | tr / -)"
+    MARK="${TMPDIR:-/tmp}/door-once-${DOOR_SESSION:-$PPID}/$MARKKEY"
+    if [ ! -e "$MARK" ]; then
+      mkdir -p "$(dirname "$MARK")" 2>/dev/null
+      : > "$MARK" 2>/dev/null
+      printf '%s\n' "$reason"
+    fi
+    exit 0
+  fi
+  printf '%s\n' "$reason" >&2
+  exit 1
+fi
+
+door_exec "$(dirname "$py")" "$py" "$ENTRY" "$@"

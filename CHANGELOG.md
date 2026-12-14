@@ -1,5 +1,16 @@
 # Changelog
 
+## [0.21.2] — 2026-12-14 — Dependency floor: every door routed through a POSIX sh door (kit), mod kept engine-routed
+
+### Added — floor rollout (Task 7): doors WORKS/REASON at the base floor, never CRASH/SILENT
+
+- Vendored the door kit (`lib/door/` from run-to-completion, sha-pinned in `lib/door/door-kit.json`, drift-gated by `bin/door-kit check`) and shipped the `bin/door-kit` shim.
+- New generic POSIX sh door `scripts/waypoints-door` (hardened symlink chase with an `ls -l` fallback + hop cap, kit guard on BOTH kit files, classifier-compliant `needs <token>:` reasons, `door_need_python 3.9`, once-per-session `door_once` hook reason on stdout with exit 0, TTY-only private-uv offer for the CLI). `bin/waypoints` is now the extensionless CLI door handing off to it with `bin/waypoints.py` as the entry; `hooks/hooks.json` routes the SessionStart hook through `sh scripts/waypoints-door --hook hooks/waypoints.py`.
+- The bundled mod `hooks/register.tsx` stays engine-routed (a sh wrapper cannot wrap an in-process module — clickable-links 0.1.4 ruling): its door probe is `claude plugin test .` at the base floor, plus a floor-story guard rejecting any `node:`/`child_process` import in `hooks/`.
+- `tests/test_doors.sh` (floor-sandbox probes: hook, CLI, via-symlink, broken-install, bare-relative-link, engine door, floor-story guard) and `tests/test_doors.py` (hooks.json routing, hook reason path + once-per-session + never-downloads via a curl stub, CLI reason path, happy-path exec, kit sourcing). RED-first: the old `python3 …` hook and `bin/waypoints.py`/`bin/waypoints` direct doors probed CRASH 127 / SILENT at the base floor; after the fix every door probes WORKS or REASON.
+- `rtc-ship.json` declares `shell_floor: "3.2"` + `python_floor: "3.9"` with door-test cmds, and a `test_cmd` running the repo's own commands (pytest incl. the door contracts, `claude plugin test .`, `claude plugin validate .`, `test_version_consistency.sh`).
+- Portable build ships the door + kit (`scripts/waypoints-door`, `lib/door/*`) so the portable hook is floor-safe too; `build-portable.py --check` green.
+
 ## [0.21.1] — 2026-12-11 — Desktop attach edge cases pinned by tests
 
 - **Tests only, no behaviour change:** two edge cases of the 0.20.5 `session.attach` hook

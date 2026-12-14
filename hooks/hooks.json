@@ -6,7 +6,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "python3 \"${CLAUDE_PLUGIN_ROOT}/hooks/waypoints.py\" 2>/dev/null || true",
+            "command": "sh \"${CLAUDE_PLUGIN_ROOT}/scripts/waypoints-door\" --hook \"${CLAUDE_PLUGIN_ROOT}/hooks/waypoints.py\"",
             "timeout": 5
           }
         ]

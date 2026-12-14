@@ -512,6 +512,30 @@ waypoints.py unpin big-thing
 /plugin install waypoints@haiggoh
 ```
 
+## Requirements and floor
+
+Base floor = an untouched Mac: `/bin/sh`, `/bin/bash` 3.2, **no** Command Line Tools
+(`/usr/bin/python3` is then only Apple's installer shim, which is never executed), no Homebrew.
+Every user-facing entry point is a *door* routed through the POSIX sh wrapper
+`scripts/waypoints-door` (vendored `lib/door/`, drift-gated by `door-kit check`):
+
+| door | needs | on the floor | root-free route |
+|---|---|---|---|
+| SessionStart hook (`hooks/waypoints.py` via `sh scripts/waypoints-door --hook`) | Python ≥ 3.9, POSIX sh | no Python: ONE reason once per session on stdout, exit 0 (never downloads, never breaks the session); with Python: the banner | `xcode-select --install`, or run `waypoints` once on a terminal to fetch a private Python via uv (~20 MB, no admin rights) |
+| `waypoints` CLI (`bin/waypoints` → `scripts/waypoints-door` → `bin/waypoints.py`) | Python ≥ 3.9, POSIX sh | no Python, no TTY: ONE reason on stderr, exit 1; on a TTY: offers the private-uv fetch once per session; with Python: full CLI | same as above |
+| pane/band mod (`hooks/register.tsx`, engine-loaded `modules`) | the Claude Code engine (a native binary) | engine route: `claude plugin test .` passes at the base floor; the module never grows a `node:`/`child_process` import (guarded by `tests/test_doors.sh`) | n/a — the engine is the runtime, no interpreter to fetch |
+
+Full compatibility at the floor: **yes** — every door WORKS or prints ONE reason naming the
+dependency and its root-free route (never SILENT, never CRASH). `rtc-ship.json` declares
+`shell_floor: "3.2"` and `python_floor: "3.9"`, enforced by `tests/test_doors.sh` (floor
+probes incl. via-symlink / broken-install / bare-relative-link) and `tests/test_doors.py`
+(routing, reason path, never-downloads) at ship time.
+
+- Claude Code (the hook, the mod and the Bash-tool `bin/` PATH are Claude Code features).
+- **Python 3.9+** on `PATH` (standard library only). Without it the doors explain instead of
+  failing silently: the hook prints one reason per session and exits 0, the CLI prints one
+  reason and exits 1.
+
 ## Optional / disabling
 
 It's a plugin — if you find it too naggy, disable or uninstall it via `/plugin`. Nothing else to

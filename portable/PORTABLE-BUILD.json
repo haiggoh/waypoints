@@ -88,6 +88,66 @@
     },
     {
       "adaptation_class": "native-unchanged",
+      "evidence_level": "runtime-qualified",
+      "kind": "door",
+      "notes": "POSIX sh door wrapper (lib/door kit); hooks.json routes the SessionStart hook through it (sh scripts/waypoints-door --hook hooks/waypoints.py, paths relative to the plugin root); byte-identical to the host copy (same relative paths in both layouts)",
+      "path": "scripts/waypoints-door",
+      "surfaces": {
+        "chat": false,
+        "code": true,
+        "cowork": true
+      }
+    },
+    {
+      "adaptation_class": "native-unchanged",
+      "evidence_level": "runtime-qualified",
+      "kind": "library",
+      "notes": "vendored door kit (checksum-pinned in lib/door/door-kit.json); the door sources it to find a Python >= 3.9 or print ONE reason at the base floor",
+      "path": "lib/door/door.sh",
+      "surfaces": {
+        "chat": false,
+        "code": true,
+        "cowork": true
+      }
+    },
+    {
+      "adaptation_class": "native-unchanged",
+      "evidence_level": "runtime-qualified",
+      "kind": "library",
+      "notes": "vendored door kit: pinned private uv route for the interactive CLI door",
+      "path": "lib/door/door-uv.sh",
+      "surfaces": {
+        "chat": false,
+        "code": true,
+        "cowork": true
+      }
+    },
+    {
+      "adaptation_class": "native-unchanged",
+      "evidence_level": "source-inspected",
+      "kind": "library",
+      "notes": "vendored door kit: the needs-table format doc",
+      "path": "lib/door/needs",
+      "surfaces": {
+        "chat": false,
+        "code": true,
+        "cowork": true
+      }
+    },
+    {
+      "adaptation_class": "native-unchanged",
+      "evidence_level": "source-inspected",
+      "kind": "library",
+      "notes": "vendored door kit manifest (sha256 per file); door-kit check gates drift at ship",
+      "path": "lib/door/door-kit.json",
+      "surfaces": {
+        "chat": false,
+        "code": true,
+        "cowork": true
+      }
+    },
+    {
+      "adaptation_class": "native-unchanged",
       "evidence_level": "source-inspected",
       "kind": "library",
       "notes": "store logic at the portable root \u2014 bin/waypoints.py puts the root on sys.path",
@@ -148,13 +208,18 @@
     }
   ],
   "files": {
-    ".claude-plugin/plugin.json": "55826eb8c4adbae4986b662575491d1fdc00b9eaa6ac3cab65c62b52c8796925",
+    ".claude-plugin/plugin.json": "e943fb9141d03fdfa19c69139ee599f9c309f4d6da56bd195332301b6216e569",
     "__init__.py": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
     "commands/waypoints-gated.md": "e4263c13311c26fb54a8085fd4481f7ceb1199703d74c12b121813513e01ba19",
     "commands/waypoints-pane.md": "36f1073032926c0b4bce4ba0b951b575a8f01cb7e8013c93863a57d5e427ad93",
-    "hooks/hooks.json": "0c31a4033454a54816d256ee12d0b63c041f38035d2c0c835e80213a3343711e",
+    "hooks/hooks.json": "66ca3b938d7a750c28d403937ddc416882e513b2f153db8569843d48e282d0e0",
     "hooks/register.tsx": "5f8d14d93473bbade1e672703491ce9004905207466d1309c6ad0ebc84b2f170",
     "hooks/waypoints.py": "1bacf2b8d6adeefdb249104549555152f83f016edb0fac91c929d01109a49469",
+    "lib/door/door-kit.json": "58ab32ecae565f90e14c8334fe75dc6d5b2d699661ad87656a76eba2e1f3038d",
+    "lib/door/door-uv.sh": "39f650fd9615b1312ce767b657d6d80596d89dca4919b109967918e47551eeb9",
+    "lib/door/door.sh": "201756023b6f6f489c66aada975f29ab7f9c244fd1d2e8fdaee66285ad076aaf",
+    "lib/door/needs": "474ff562ee1a34a3563f1cc8020903cf79dce4ee19dfd9d6974de531b4cbfafa",
+    "scripts/waypoints-door": "86af21c2ac4681019df67d70d61178ac5933b0a9435629d09d996ed790821f1c",
     "scripts/waypoints.py": "59ab6094390d9ef77b537258b5003781688918ddadca4f7d62f0ebeeb60a81dd",
     "skills/waypoints/SKILL.md": "9712c590ee1170ebd62e19ed28b6c62b35fc51b84a706a4faf00355580fb068e",
     "types/index.d.ts": "992696d6574d7363ec05b52e31efb35218e98e55fc56b4b8e37841a9f3878149",
@@ -162,7 +227,7 @@
     "waypoints_menu.py": "5a3e97ebfdc61f73cb09b73beb1d6b47c264050fa45ef4a2faa8b6f8bd8481b9"
   },
   "schema": "haiggoh-portable-build/1",
-  "source_commit": "ee9f2e9d6a1e39636f170f105e3d4460b9e5cd42",
+  "source_commit": "244427d7504fcc79b3e293613bdc6b5818dea32c",
   "source_repo": "haiggoh/waypoints",
   "transform_version": "1"
 }
