@@ -1,18 +1,13 @@
 {
   "_comment": "How rtc-ship.sh ships THIS repo (run-to-completion's bin/rtc-ship.sh). Data lives here; commands a repo needs live in .rtc/*.sh, opt-in by presence. Adding this file is config-only: no version bump, no release.",
-
   "tag_prefix": "v",
   "default_branch": "main",
-
   "manifest": ".claude-plugin/plugin.json",
   "changelog": "CHANGELOG.md",
-
-  "test_cmd": "pytest tests -q -p no:cacheprovider && claude plugin test . && claude plugin validate . && sh tests/test_version_consistency.sh",
-
+  "test_cmd": "pytest tests -q -p no:cacheprovider && claude plugin test . && claude plugin validate . && sh tests/test_version_consistency.sh && python3 tests/test_doors.py",
   "shell_floor": "3.2",
   "shell_floor_test_cmd": "sh tests/test_doors.sh",
   "python_floor": "3.9",
   "python_floor_test_cmd": "sh bin/waypoints --help",
-
   "refresh_plugin": "waypoints"
 }

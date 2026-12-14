@@ -219,7 +219,7 @@
     "lib/door/door-uv.sh": "39f650fd9615b1312ce767b657d6d80596d89dca4919b109967918e47551eeb9",
     "lib/door/door.sh": "201756023b6f6f489c66aada975f29ab7f9c244fd1d2e8fdaee66285ad076aaf",
     "lib/door/needs": "474ff562ee1a34a3563f1cc8020903cf79dce4ee19dfd9d6974de531b4cbfafa",
-    "scripts/waypoints-door": "86af21c2ac4681019df67d70d61178ac5933b0a9435629d09d996ed790821f1c",
+    "scripts/waypoints-door": "2fb1f70458d32f460385514280f9834bc16b47855dc87e15f4b76b231acca665",
     "scripts/waypoints.py": "59ab6094390d9ef77b537258b5003781688918ddadca4f7d62f0ebeeb60a81dd",
     "skills/waypoints/SKILL.md": "9712c590ee1170ebd62e19ed28b6c62b35fc51b84a706a4faf00355580fb068e",
     "types/index.d.ts": "992696d6574d7363ec05b52e31efb35218e98e55fc56b4b8e37841a9f3878149",
@@ -227,7 +227,7 @@
     "waypoints_menu.py": "5a3e97ebfdc61f73cb09b73beb1d6b47c264050fa45ef4a2faa8b6f8bd8481b9"
   },
   "schema": "haiggoh-portable-build/1",
-  "source_commit": "244427d7504fcc79b3e293613bdc6b5818dea32c",
+  "source_commit": "199ecd8669debaac4b4cc19aadd3941fc4f33dc1",
   "source_repo": "haiggoh/waypoints",
   "transform_version": "1"
 }

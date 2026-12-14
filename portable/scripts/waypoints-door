@@ -100,7 +100,8 @@ esac
 # A private uv-fetched Python from an earlier interactive run is reused without asking
 # again (uv python find never downloads); PATH and CLT Python still win.
 if [ -z "$py" ]; then
-  _wp_uv=${DOOR_HOME:-$HOME/.local/share/door-kit}/uv-$DOOR_UV_VERSION/uv
+  # ${HOME:-} — under set -u an unset HOME would crash here before any reason (CRASH class)
+  _wp_uv=${DOOR_HOME:-${HOME:-}/.local/share/door-kit}/uv-$DOOR_UV_VERSION/uv
   if [ -x "$_wp_uv" ] && _wp_py=$("$_wp_uv" python find 3.9 2>/dev/null); then
     py=$_wp_py
   fi
